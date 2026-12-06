@@ -1,0 +1,38 @@
+flowchart TD
+    OP["Operator (Zack)<br/>governs, authorizes spend / comms / irreversible acts"]
+    AG["Disposable agents<br/>propose, implement, report — replaceable"]
+    subgraph CP["Control plane — deterministic"]
+        GATE["Gate (Louisiana workspace)<br/>proof obligations, contests, commit"]
+        ROUTER["Router (Order 005)<br/>algorithm selection · cost optimization · planning"]
+        CAPIDX["Capability Index<br/>typed I/O contracts, indexed candidate generation"]
+        EMP["Empirical Memory<br/>intents + observations, deterministic aggregates"]
+        IM["Inference Metrics<br/>budgets gate execution; CPID on critical path"]
+    end
+    subgraph INFRA["Execution infrastructure — Rust, at the boundaries"]
+        ID["Identity<br/>spawn-bound attribution"]
+        LED["Ledger<br/>single write path, hash chain, signed + anchored heads"]
+        RT["Repair Terminator<br/>bounded budgets, one terminal record"]
+        ING["Ingest Idempotency<br/>event-identity dedup, journal-before-sink"]
+    end
+    subgraph VER["Verification — adversarial, permanent"]
+        FP["FALSE PROPHET prosecutions<br/>mutation, blind sabotage, hostile integration"]
+        REG["Regression infrastructure<br/>deterministic run-all, hook-triggered"]
+        WT["Watchtower<br/>observes only — no governance authority"]
+    end
+    OP -->|"authorizes"| CP
+    AG -->|"proposes / implements"| CP
+    CP --> GATE
+    GATE --> ROUTER
+    CAPIDX -->|"candidates (typed)"| ROUTER
+    ROUTER -->|"executes under gate"| EMP
+    EMP -->|"observed costs feed back"| ROUTER
+    IM -->|"budget refusal = no execution"| ROUTER
+    ID -->|"attributes every action"| LED
+    GATE -->|"receipts at the source"| LED
+    RT -->|"bounds repair loops"| GATE
+    ING -->|"exactly-once ingestion"| EMP
+    FP -->|"attacks everything, incl. itself"| CP
+    FP -->|"surviving attacks become fixtures"| REG
+    REG -->|"runs on mutation / integration / release"| CP
+    WT -.->|"consumes events only"| INFRA
+    LED -->|"authenticates evidence"| FP

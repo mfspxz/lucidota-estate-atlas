@@ -1,0 +1,21 @@
+digraph Lucidota { graph [rankdir=TB, bgcolor="#ffffff", pad=.25, nodesep=.35, ranksep=.55, fontname="DejaVu Sans", label="LUCIDOTA | authority and information flow (target)", labelloc=t, fontsize=22]; node [shape=box, style="rounded,filled", fillcolor="#eef5fa", color="#56758a", fontname="DejaVu Sans", fontsize=11, margin=".12,.09"]; edge [fontname="DejaVu Sans", fontsize=9, color="#456476"];
+ operator [label="Operator / product interfaces
+CLI · MCP · REST (34)"]; strategy [label="P1 Strategy (02)
+intent / requirements"]; work [label="P2 Work management (03,10)
+pull queue / compiler"]; source [label="P3 Source control (04,09,37)
+frozen source / candidate custody"]; exec [label="P4 Execution (05,14,15,21–23)
+router / typed effects"]; auth [label="P5 Authority (06,18,25)
+leases / complete mediation",fillcolor="#fff0cd"]; verify [label="P6 Verification (07,24,36,38,40)
+independent evidence / release",fillcolor="#e0f1e5"]; infra [label="P7 Infrastructure (08,31–33)
+containment / CAS / replicas"]; exch [label="Existing Exchange (11,12)
+admission · claim · complete"]; claimant [label="Vault-bound claimant
+resource lease / SSE"]; llm [label="UNTRUSTED LLMs
+Kimi / DeepSeek / Gemini
+proposals ONLY",fillcolor="#fce3e2",color="#af4242"]; candidate [label="Quarantine / staged candidates",fillcolor="#fff0cd"]; store [label="Protected durable stores (18)
+validate at write boundary",fillcolor="#fff0cd"]; registry [label="Data plane (01,13,19,27–30)
+capabilities / provenance / raw / timeline"]; evidence [label="Evidence (16,17,26)
+Proof Ledger / empirical attempts",fillcolor="#e0f1e5"]; safety [label="Independent Watchtower (35)
+revoke / stop / recover",fillcolor="#fce3e2",color="#af4242"]; docs [label="DocForge (20)
+read-only projections / context"]; dog [label="Unattended dogfood (39)
+whole-system acceptance"];
+ operator -> strategy -> work; source -> work [label="approved snapshot"]; registry -> work [label="typed index"]; work -> auth [label="effect request"]; auth -> exch [label="scoped inference approval"]; work -> exch [label="sealed job"]; exch -> claimant [label="claim"]; claimant -> llm [label="authorized payload"]; llm -> claimant [label="untrusted stream",color="#af4242"]; claimant -> exch [label="complete + usage"]; exch -> candidate [label="sealed response"]; work -> exec [label="deterministic work"]; auth -> exec [label="scoped lease"]; infra -> exec [label="sandbox"]; exec -> candidate [label="staged effect"]; candidate -> verify; verify -> store [label="discharge / release"]; auth -> store [label="validate lease + policy"]; store -> registry [label="accepted mutation"]; store -> evidence [label="transaction-bound event"]; exch -> evidence [label="actual attempts"]; verify -> evidence [label="test evidence"]; registry -> docs -> operator [style=dashed,label="read only"]; evidence -> verify [style=dashed,label="read back"]; safety -> auth [color="#af4242",label="veto/revoke"]; safety -> infra [color="#af4242",label="stop/isolate"]; safety -> exch [color="#af4242",label="stop admission"]; dog -> verify [style=dashed,label="E2E tests"]; }

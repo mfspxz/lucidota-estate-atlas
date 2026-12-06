@@ -1,0 +1,95 @@
+digraph G { graph [rankdir=TB,bgcolor="white",pad=.25,nodesep=.23,ranksep=.45,label="40 independent lanes | final placement, not dispatch sequence",labelloc=t,fontsize=21,fontname="DejaVu Sans"]; node [shape=box,style="rounded,filled",fillcolor="#edf4fa",fontname="DejaVu Sans",fontsize=10,color="#64748b"]; edge [color="#536e83",arrowsize=.65];
+subgraph cluster_0 { label="P1 Strategy"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n2 [label="02 plane-strategy"];
+}
+subgraph cluster_1 { label="P2 Work / Exchange"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n3 [label="03 plane-work-management"];
+n10 [label="10 prompt-compiler-skill"];
+n11 [label="11 exchange-admission"];
+n12 [label="12 exchange-completion"];
+n39 [label="39 operational-dogfood"];
+}
+subgraph cluster_2 { label="P3 Source / custody"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n4 [label="04 plane-source-control"];
+n9 [label="09 disk-census"];
+n37 [label="37 build-repro"];
+}
+subgraph cluster_3 { label="P4 Execution / routing"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n5 [label="05 plane-execution"];
+n14 [label="14 router-compose"];
+n15 [label="15 router-selection"];
+n21 [label="21 graphapp-integration"];
+n22 [label="22 graphapp-numerics"];
+n23 [label="23 graphapp-performance"];
+}
+subgraph cluster_4 { label="P5 Authority / storage"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n6 [label="06 plane-authority"];
+n18 [label="18 atomic-store"];
+n25 [label="25 lowland"];
+}
+subgraph cluster_5 { label="P6 Verification / release"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n7 [label="07 plane-verification"];
+n24 [label="24 babel"];
+n36 [label="36 testwire"];
+n38 [label="38 release"];
+n40 [label="40 polaris-reconciliation"];
+}
+subgraph cluster_6 { label="P7 Infrastructure / safety"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n8 [label="08 plane-infrastructure"];
+n31 [label="31 cas"];
+n32 [label="32 multi-device"];
+n33 [label="33 containment"];
+n35 [label="35 watchtower"];
+}
+subgraph cluster_7 { label="Data services"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n1 [label="01 capability-db-ingest"];
+n13 [label="13 capability-index"];
+n19 [label="19 layer2-binding"];
+n27 [label="27 raw-ingestion"];
+n28 [label="28 hypertimeline"];
+n29 [label="29 identity-resolution"];
+n30 [label="30 ontology"];
+}
+subgraph cluster_8 { label="Evidence services"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n16 [label="16 ledger-chain"];
+n17 [label="17 evidence-crypto"];
+n26 [label="26 empirical-memory"];
+}
+subgraph cluster_9 { label="Operator interface"; style="rounded"; color="#8499ab"; fontname="DejaVu Sans";
+n20 [label="20 layer4-docforge"];
+n34 [label="34 interfaces"];
+}
+n2->n3;
+n4->n10;
+n9->n1;
+n30->n1;
+n1->n13;
+n13->n14;
+n14->n15;
+n15->n5;
+n6->n11;
+n10->n11;
+n11->n12;
+n12->n26;
+n17->n16;
+n6->n18;
+n25->n18;
+n18->n1;
+n27->n28;
+n29->n28;
+n19->n20;
+n20->n34;
+n22->n21;
+n23->n21;
+n21->n5;
+n33->n5;
+n8->n33;
+n35->n6;
+n24->n7;
+n36->n7;
+n7->n38;
+n37->n38;
+n39->n40;
+n40->n38;
+n16->n7;
+}

@@ -1,0 +1,80 @@
+%% Wreck plug-in map — Wreck in the PALANTOUR/LUCIDOTA mothership.
+%% STATUS: every Wreck↔mothership edge is PROSPECTIVE (dashed). Zero wires exist.
+%% Source: Lane A + Lane B inventories (wreck-plugin-map programme, 2026-11-20).
+%% Rendered with mmdc (mermaid-cli) against the Playwright headless Chromium —
+%% never hand-drawn. See WRECK-PLUGIN-MAP.md §9 for the reading guide.
+%% Layout: LR — Wreck left, mothership right, the 11 prospective points cross the middle.
+flowchart LR
+    subgraph WRECK["WRECK — mfspxz/lucidota-wreck · separate repo · 0 wires"]
+        direction TB
+        WGOV["wreck-governor<br/>decide / evaluate / complete_merge<br/>MergePort trait · in-memory chain"]
+        WPROTO["wreck-protocol<br/>ChangeClaim · DecisionRecord<br/>HS256 seal · Wreck-Claim trailer"]
+        WGRAPH["wreck-graph<br/>classify · tree-sitter symbols"]
+        WCANON["wreck-canon<br/>CanonStore · to_policy()<br/>no commit-SHA on rules"]
+        WORG["wreck-organelles<br/>wg.* 8 ops · wp.* 8 ops<br/>decide seals vs GENESIS per call"]
+        WWASM["wreck-wasm<br/>wreck_decide / wreck_complete"]
+        WWORK["wreck-worker — JS SCAFFOLD<br/>queue consumer · diff/merge stubs"]
+        WDEMO["wreck-demo<br/>5-agent scenario · dashboard"]
+    end
+
+    subgraph MOTHER["MOTHERSHIP — PALANTOUR pack (Oct 6) · 64 crate dirs · 63 manifests"]
+        direction TB
+        PTCORE["pt-core — THE HUB<br/>blake2b CAS · Receipt · TruthValence"]
+        PTORACLE["pt-oracle — truth gate<br/>CandidateStore · Validator<br/>byte-span evidence · gate.rs ORPHAN"]
+        PTCOUNCIL["pt-council — multi-model verdicts<br/>Council::convene · 0 callers"]
+        PTLEDGER["pt-ledger — signed transparency log<br/>append · checkpoint · 1 caller"]
+        PTRECEIPTS["pt-receipts — typed reports<br/>CompletionReport · unhashed"]
+        PTSCRAPERS["pt-scrapers — 74 organelles<br/>dispatch() · Governor = rate limiter"]
+        PTORG["pt-organelle-* — plug-in contract<br/>ToolOrganelle::handle · AttestingTool"]
+        PTABSURD["pt-absurd — HALF STUBBED<br/>SnowballQueue stubs · CubeGovernor"]
+        PTMCP["pt-mcp — CA-MCP server<br/>CompactRegistry · scraper tools real"]
+        PTCLI["pt-cli — scrape WIRED<br/>serve/fetch/rank stubs"]
+        PTDB["pt-db — SurrealDB truth layer"]
+        PTBRIDGE["pt-bridge-odin — Herald<br/>impl logs only"]
+    end
+
+    LEGEND["LEGEND<br/>- - dashed = PROSPECTIVE plug-in point (P1–P11, nothing wired)<br/>=== thick = LIVE wire in the pack<br/>─── solid = internal / dependency wiring"]
+
+    %% ── Wreck internal wiring (solid = real, inside the Wreck repo) ──
+    WGOV --> WPROTO
+    WGOV --> WGRAPH
+    WGOV --> WCANON
+    WORG --> WGOV
+    WWASM --> WGOV
+    WWORK -.-> WWASM
+    WDEMO --> WGOV
+
+    %% ── Mothership live wires (thick = PROVEN in the pack) ──
+    PTCLI ==> PTSCRAPERS
+    PTMCP ==> PTSCRAPERS
+    PTORG --> PTLEDGER
+    PTORACLE --> PTCORE
+    PTSCRAPERS --> PTCORE
+    PTABSURD --> PTDB
+    PTMCP --> PTORG
+    PTCLI --> PTDB
+
+    %% ── THE 11 PLUG-IN POINTS — ALL PROSPECTIVE (dashed, nothing wired) ──
+    WORG -. "P1 · ToolOrganelle / AttestingTool" .-> PTORG
+    WGOV -. "P2 · VerificationGate (orphan)" .-> PTORACLE
+    WGOV -. "P3 · CandidateStore::promotable" .-> PTORACLE
+    WPROTO -. "P4 · Ledger::append per verdict" .-> PTLEDGER
+    WGOV -. "P5 · Council::convene 2nd channel" .-> PTCOUNCIL
+    WGOV -. "P6 · govern dispatch() runs" .-> PTSCRAPERS
+    WWORK -. "P7 · durable queue (BLOCKED: stubs)" .-> PTABSURD
+    WORG -. "P8 · compact MCP tools w1/w2" .-> PTMCP
+    WGOV -. "P9 · trust-score claimant gate" .-> PTABSURD
+    WDEMO -. "P10 · CompletionReport evidence" .-> PTRECEIPTS
+    WGOV -. "P11 · Herald verdict fan-out" .-> PTBRIDGE
+
+    classDef wreck fill:#1b2a4a,stroke:#6ea8fe,color:#e8eefc
+    classDef mother fill:#1d2b1d,stroke:#7bd88a,color:#e9f7ec
+    classDef stub fill:#2b1d1d,stroke:#e07a7a,color:#fbe9e9
+    classDef hub fill:#2b2b1d,stroke:#e0d06a,color:#fbf7e0
+    classDef legend fill:#222222,stroke:#aaaaaa,color:#eeeeee
+    class WGOV,WPROTO,WGRAPH,WCANON,WORG,WWASM,WDEMO wreck
+    class WWORK stub
+    class PTORACLE,PTCOUNCIL,PTLEDGER,PTRECEIPTS,PTSCRAPERS,PTORG,PTMCP,PTCLI,PTDB,PTBRIDGE mother
+    class PTABSURD stub
+    class PTCORE hub
+    class LEGEND legend

@@ -1,0 +1,80 @@
+%% LUCIDOTA RFC — Diagram C: Receipt / verification flow
+%% Lane A, 2026-11-20. Sources: FACTS.md (every label cites a source file).
+%% Styling: solid = PROVEN · dashed = PLANNED / BUILDING · red dotted = OFFLINE / UNPROVEN
+%% Rule: a hash-chained receipt is not automatically trustworthy — the log
+%% generator cannot be the only trusted party (Notarized Agents critique,
+%% carried into Boot Step 3). The ledger is memory, not a witness.
+flowchart LR
+    subgraph PROD["PRODUCERS — claims are born here"]
+        direction TB
+        LANE["Lane / worker agent<br/>executes a brief"]
+        FAC["Factory unit<br/>code + tests"]
+        GOVJ["Exchange job<br/>governor-inline dispatch"]
+        ROUTE["lucidota-route decision<br/>fail-closed, receipted"]
+    end
+
+    subgraph SEAL["SEAL — one envelope, one canon"]
+        direction TB
+        LCJ["LCJ-1 canonical JSON<br/>sorted keys · compact · UTF-8 raw<br/>no floats · i64 · JCS escaping"]
+        ENV["lucidota-receipt/1 envelope<br/>claimant · executor · witness ·<br/>subject · inputs · outputs · time ·<br/>policy · result · evidence · integrity"]
+        ID["Canonical ID<br/>lowercase hex sha256 of LCJ-1 bytes<br/>content fields only (ts/seq/id excluded)"]
+        HSIG["HS256 seal (PL_SIG_KEY)<br/>envelope signature"]
+    end
+
+    subgraph CHAIN["CHAIN — integrity, not truth"]
+        direction TB
+        RCPTLOG["Receipt logs<br/>factory receipts · routing/receipts.jsonl<br/>Exchange D1 receipts table · *.done.json"]
+        WSIG["wsign signatures<br/>Ed25519 detached .sig + manifest.jsonl<br/>8,370 lines · 22 glued + 19 blank (F-6)"]
+        LEDGER["Ledger ~/ledger/*.jsonl<br/>append-only · 15,655+ entries<br/>seq = line number (v2 writers)"]
+    end
+
+    subgraph VERIFY["VERIFY — independent, never self-certified"]
+        direction TB
+        ADV["adv-verifier<br/>envelope sig · wave/lane binding ·<br/>status vocab · signer identity ·<br/>commit existence · evidence paths ·<br/>test re-run · knowledge probe Jaccard ≥ 0.75"]
+        IND["Independent verifier<br/>coordinator / parent re-check<br/>executor NEVER verifies own work (§11 gate 6)"]
+        VERD["Verdict: ACCEPT / REJECT<br/>ACCEPT = exit 0 · REJECT = exit 1"]
+    end
+
+    subgraph STATE["STATE — epistemic, never collapsed"]
+        direction TB
+        EPI["UNKNOWN · CONFLICT · CANDIDATE<br/>SUPPORTED · REFUTED · VERIFIED<br/>evidence required before promotion"]
+        CLOSE["Closure (T27/T28)<br/>receipt + verification recorded<br/>in ledger + dependent registries"]
+    end
+
+    LANE --> LCJ
+    FAC --> LCJ
+    GOVJ --> LCJ
+    ROUTE --> LCJ
+    LCJ --> ENV
+    ENV --> ID
+    ENV --> HSIG
+    ID --> RCPTLOG
+    HSIG --> RCPTLOG
+    RCPTLOG --> WSIG
+    RCPTLOG --> LEDGER
+    WSIG --> ADV
+    RCPTLOG --> ADV
+    ADV --> IND
+    IND --> VERD
+    VERD --> EPI
+    EPI --> CLOSE
+    CLOSE --> LEDGER
+
+    subgraph GAP["GAPS — the honest part"]
+        direction TB
+        M1["M1–M10 migration backlog OPEN<br/>6 schemes + 1 export, no adapters built<br/>136 bare *.done.json stay integrity-only history"]
+        M9["M9 ledger chain decision DEFERRED<br/>hash-chain forward-only OR content-IDs-only<br/>— not decided"]
+        F6["F-6 wsign manifest gluing CONTINUES<br/>newest fused pair 09:19:34Z Nov 20<br/>repair spec'd, not implemented"]
+        HIST["History is NEVER rewritten<br/>bare receipts stay · ledger IDs stay valid<br/>under C3 · migration is forward-only"]
+    end
+    M1 -. "no adapters" .-> RCPTLOG
+    M9 -. "undecided" .-> LEDGER
+    F6 -. "writer fix unimplemented" .-> WSIG
+    HIST -. "forward-only" .-> LEDGER
+
+    classDef proven fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef building fill:#fff8e1,stroke:#f9a825,stroke-width:2px,stroke-dasharray:5 5
+    classDef offline fill:#fce4ec,stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4
+    class LANE,FAC,GOVJ,ROUTE,LCJ,ENV,ID,HSIG,RCPTLOG,WSIG,LEDGER,ADV,IND,VERD,EPI,CLOSE proven
+    class M1,M9,F6 offline
+    class HIST building
