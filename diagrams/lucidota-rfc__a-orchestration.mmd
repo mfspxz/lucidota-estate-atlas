@@ -1,0 +1,87 @@
+%% LUCIDOTA RFC — Diagram A: Orchestration / control flow
+%% Lane A, 2026-11-20. Sources: FACTS.md (every label cites a source file).
+%% Styling: solid = PROVEN · dashed = PLANNED / BUILDING · red dotted = OFFLINE / UNPROVEN
+%% 95/5 doctrine: deterministic machinery governs execution, verification, state;
+%% models propose only. §14 guardrails: spend / destructive / public comms /
+%% secret rotation need Zack's explicit per-task say-so (enforced by discipline +
+%% approval cards, NOT by code — AUTHORITY-MATRIX.md §3).
+flowchart TB
+    ZACK["ZACK (Cameron)<br/>sole authority: §14 taps, §15 decisions,<br/>repo creation, secret rotation"]
+    PARENT["PARENT — Muse / Luci<br/>orchestrator-only · verifies independently<br/>never codes · never certifies own work"]
+    COORD["COORDINATORS<br/>programme coordinators (eco-phase1/2,<br/>boot, pattern-10x, OUROBOROS)"]
+    LANES["LANES / WORKER AGENTS<br/>subagent runtime — unobservable<br/>by any control plane"]
+
+    subgraph DET["DETERMINISTIC MACHINERY — governs (95/5)"]
+        direction TB
+        FACT["Organelle factory<br/>46 jobs · 308/308 units · 0 failed<br/>work order → units → receipts"]
+        GOV["Exchange governor v0.6.15<br/>gates: AUTHORITY → CAPABILITY →<br/>EVIDENCE → QUOTA → COST → INTEGRITY<br/>32 resources · 8 usable · 49 headroom/min"]
+        EVD["eventd daemon<br/>23 watches + outbox events.jsonl<br/>event-driven, no timers"]
+        MCP["12 MCP servers · 103 tools<br/>stdio JSON-RPC · 14/103 executed<br/>registered nowhere else"]
+        ROUTE["lucidota-route (Rust)<br/>fail-closed routing layer<br/>61/61 tests · §7 live tests DONE 04:05"]
+        VER["adv-verifier<br/>deterministic receipt verifier<br/>9/9 FB ACCEPTs"]
+        CAPREG["Capability registry<br/>46 records · hash-chained<br/>advertised / installed / reachable / proven"]
+    end
+
+    subgraph INF["INFERENCE WORKERS — models propose only"]
+        direction LR
+        DS["DeepSeek<br/>generate first"]
+        NV["NVIDIA NIM<br/>550b dense · bolt/laguna<br/>fast/medium · 39 RPM shared"]
+        GR["Groq<br/>volume"]
+        CE["Cerebras"]
+        MI["Mistral"]
+        CO["Cohere"]
+        OR["OpenRouter"]
+        GM["Gemini<br/>KEY DEAD — 401 ACCOUNT_STATE_INVALID"]
+    end
+
+    subgraph EV["EVIDENCE — receipts or it didn't happen"]
+        direction TB
+        RCPT["Receipts: lucidota-receipt/1<br/>LCJ-1 canonical JSON · sha256 ids<br/>6 schemes + 1 export (M1–M10 backlog)"]
+        LED["Ledger ~/ledger/*.jsonl<br/>append-only · 15,655+ entries<br/>memory, NOT an independent witness"]
+        SIG["proof-ledger wsign<br/>Ed25519 .sig + manifest<br/>8,370 lines · 22 glued + 19 blank"]
+    end
+
+    ZACK -- "orders · §14/§15 say-so" --> PARENT
+    PARENT -- "briefs (one-line + ledger grep)" --> COORD
+    COORD -- "work orders · lane briefs" --> LANES
+    LANES -- "code via factory" --> FACT
+    LANES -- "governed jobs" --> GOV
+    LANES -- "tool calls" --> MCP
+    COORD -- "dispatches" --> FACT
+    PARENT -- "verifies (independent)" --> VER
+    VER -- "ACCEPT / REJECT" --> PARENT
+    FACT -- "unit receipts" --> RCPT
+    GOV -- "job receipts (D1)" --> RCPT
+    RCPT --> LED
+    SIG --> LED
+    LED -- "grep-verified history" --> PARENT
+    EVD -- "wakes on *.done.json (hook)" --> COORD
+    FACT -- "receipts wake driver" --> EVD
+    GOV -- "inline dispatch → inference" --> INF
+    ROUTE -- "routes chat/embed" --> INF
+    MCP -- "read_state / tools" --> GOV
+    CAPREG -- "measured capability states" --> ROUTE
+    CAPREG -- "model selection" --> COORD
+
+    subgraph OFF["OFFLINE / UNPROVEN — do not claim as live"]
+        direction TB
+        REACT["Governor reaction loop OFFLINE<br/>autoPromote/demoteCheck/zombie-sweep<br/>run only from scheduled(); 0 cron triggers live"]
+        CLAIM["Worker completion via /v1/complete<br/>UNPROVEN — no lane claimant exists;<br/>one claim expired uncompleted (lease)"]
+        WAKE["Agent-wake layer OFF<br/>eventd-alerts disabled · Zack-only re-enable"]
+        REMED["Factory remediator + app<br/>run-observe-fix loop — BUILDING, not armed"]
+        OQ1["OQ-1 typed assembly BLOCKED<br/>on overlay upperdir writes;<br/>untyped units only until it closes"]
+    end
+    REACT -. "0 cron triggers" .-> GOV
+    CLAIM -. "no claimant process" .-> GOV
+    WAKE -. "events accumulate, no wake" .-> EVD
+    REMED -. "not armed" .-> FACT
+    OQ1 -. "typed crates gated" .-> FACT
+
+    classDef proven fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef building fill:#fff8e1,stroke:#f9a825,stroke-width:2px,stroke-dasharray:5 5
+    classDef offline fill:#fce4ec,stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4
+    classDef actor fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    class ZACK,PARENT,COORD,LANES actor
+    class FACT,GOV,EVD,MCP,ROUTE,VER,CAPREG,DS,NV,GR,CE,MI,CO,OR,RCPT,LED,SIG proven
+    class REMED,OQ1 building
+    class GM,REACT,CLAIM,WAKE offline

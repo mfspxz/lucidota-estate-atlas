@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  #diagram { width: 1560px; padding: 16px; }
+  .mermaid { font-family: Arial, "Liberation Sans", sans-serif; }
+  .mermaid .nodeLabel { white-space: nowrap; padding: 2px 14px !important; }
+  .mermaid .edgeLabel { white-space: nowrap; padding: 0 6px !important; }
+</style>
+<script src="mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, securityLevel: "loose" });
+  document.addEventListener("DOMContentLoaded", function () {
+    mermaid.run({ querySelector: ".mermaid" }).catch(function (e) {
+      document.title = "MERMAID-ERROR: " + e;
+    });
+  });
+</script>
+</head>
+<body>
+<div id="diagram">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 50, "curve": "basis", "htmlLabels": true}, "theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryBorderColor": "#1a1a1a", "primaryTextColor": "#1a1a1a", "lineColor": "#1a1a1a", "fontSize": "14px", "fontFamily": "Arial, Liberation Sans, sans-serif"}}}%%
+flowchart LR
+    A[Claim<br/>Wreck-Claim<br/>on the commit] --> B[Forward-only machine<br/>PROPOSED → OBSERVED<br/>→ CHECKED → PROVEN<br/>→ ELIGIBLE → MERGED]
+    B --> C[Gates<br/>EVIDENCE-01<br/>+ CANON policy]
+    C --> D[Classify vs in-flight<br/>textual · semantic<br/>dependency · policy]
+    D --> E{Verdict}
+    E -->|Accept| F[Merge<br/>--no-ff]
+    E -->|Reject / Blocked| G[REJECTED<br/>terminal]
+    F --> H[Seal<br/>lucidota-receipt/1<br/>keyed HS256 HMAC]
+    style H fill:#1e7a34,stroke:#145c26,stroke-width:2px,color:#ffffff
+    style G fill:#ffffff,stroke:#a32323,stroke-width:2px,color:#a32323
+    style E fill:#ffffff,stroke:#1a1a1a,stroke-width:2px
+    linkStyle 5 stroke:#a32323,color:#a32323
+</pre>
+</div>
+</body>
+</html>

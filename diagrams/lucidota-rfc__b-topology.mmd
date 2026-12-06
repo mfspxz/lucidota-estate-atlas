@@ -1,0 +1,110 @@
+%% LUCIDOTA RFC — Diagram B: System + storage topology
+%% Lane A, 2026-11-20. Sources: FACTS.md (every label cites a source file).
+%% Styling: solid = PROVEN · dashed = PLANNED / BUILDING · red dotted = OFFLINE / UNPROVEN
+%% Where each thing lives is the point of this diagram. Counts are literal,
+%% measured Nov 19–20, 2026.
+flowchart TB
+    subgraph VM["THIS VM — primary runtime (overlayfs; df lies, upperdir quota binds)"]
+        direction TB
+        WS["~/workspace<br/>366 entries · 50 top-level git repos<br/>518 git entities · 175 tools/agents"]
+        WDB["Working DB (SQLite) 8.57 GB<br/>1,100,276 chunks · 358,607 embeddings<br/>152,519 graph nodes · 210,137 edges<br/>sha b398e947… · Step 1 snapshot verified"]
+        CDB["Canonical DB (SQLite) 1.09 GB<br/>FROZEN Oct 29 · NEVER TOUCHED<br/>sha e25ab827… · T22 forbids writes"]
+        LED["Ledger ~/ledger/*.jsonl<br/>append-only · 15,655+ entries"]
+        FAC["Organelle factory<br/>1 repo + 326 linked worktrees<br/>46 jobs · 308/308 units"]
+        EVD["eventd daemon<br/>23 watches · outbox 40,828 lines<br/>8 restarts Nov 19/20 · cause UNKNOWN"]
+        MCP["12 MCP servers · 103 tools<br/>pure-Python stdlib stdio JSON-RPC"]
+        CAPR["Capability registry<br/>46 records · hash-chained JSONL"]
+        HYP["Hypertimeline<br/>jsonl 246,248 events (92 MB, NO backup)<br/>schema v1: 0/8 tables in working DB<br/>scratch DB preserved — NO PROMOTION YET"]
+        KUZU["KuzuDB zack.db<br/>15,240 entities · 274,717 edges<br/>rebuildable from jsonl in ~7s"]
+        STEP4["Step 4 unified registry<br/>2,054 entries · 2,284 nodes · 1,325 edges<br/>35/35 verify PASS"]
+    end
+
+    subgraph CF["CLOUDFLARE — 1 account · 1 zone (cutecity.cc) · 20 workers · 5 D1 · 8 KV · 0 cron triggers"]
+        direction TB
+        EXCH["lucidota-exchange (governor) v0.6.15<br/>/v1/health ok · 32 resources<br/>reaction loop OFFLINE (0 cron triggers)"]
+        AIROUT["ai-router<br/>OpenAI-compatible · 13 lanes<br/>failover router"]
+        CTCC["ctcc-router<br/>heartbeat ingest + edge router<br/>13 routes"]
+        LAI["lucidota-ai<br/>Workers AI proxy · 200 ok"]
+        QWEN["qwen-router Worker<br/>opencode router · /health 200<br/>no kernel serving"]
+        GATE["gate-agent (little-people v2 GATE)<br/>12/12 verify PASS"]
+        D1X["D1 exchange (live)<br/>18 tables · ~7,321 rows<br/>jobs 710 · receipts 1,550 · claims 652"]
+        D1B["D1 lucidota-boot-state<br/>4 tables · 0 rows at provision"]
+        D1H["D1 heartbeat-log<br/>gps_points 2 · heartbeat_log 2<br/>NO cot_events table — migration 0003 never applied"]
+        KV1["KV city-os-backups<br/>Nov 19 city-OS backup<br/>11 archives · 2,990 files · ~16 MB"]
+        KV2["KV lp-gate-state"]
+        R2["R2 buckets<br/>list BLOCKED (401) — count UNKNOWN"]
+    end
+
+    subgraph GOOG["GOOGLE"]
+        direction TB
+        DRV["Google Drive<br/>96,825 items · 275.4 GB<br/>metadata only inventoried"]
+        GMAIL["Gmail"]
+        GCAL["Calendar"]
+        GDOC["Docs"]
+    end
+
+    subgraph GH["GITHUB — mfspxz"]
+        direction TB
+        REPOS["69 remote repos<br/>23 public / 46 private · 3 forks<br/>snapshots only — NO real history"]
+        GHMCP["GitHub MCP (live path)<br/>gh PAT DEAD (401) — Zack-only refresh"]
+        NOREPO["6 dirs with NO repo<br/>tentacle-corp · cutecity-worker ·<br/>workers-ai-proxy · cancan-broads ·<br/>eventd · capability-registry"]
+    end
+
+    subgraph NOTION["NOTION — official job board (Zack, Nov 20 00:43 CST)"]
+        direction TB
+        NTASK["Tasks DB (Exocortex — Command Centre)<br/>row created AT DISPATCH"]
+    end
+
+    subgraph PROV["INFERENCE PROVIDERS"]
+        direction TB
+        PV1["DeepSeek · NVIDIA NIM · Groq<br/>Cerebras · Mistral · Cohere · OpenRouter"]
+        PV2["Gemini — KEY DEAD<br/>401 ACCOUNT_STATE_INVALID"]
+    end
+
+    subgraph MONGO["MONGODB ATLAS — NEW"]
+        direction TB
+        ATLAS["Cluster0 — Free tier (M0)<br/>PENDING: IP whitelist + ping<br/>NOT YET CONNECTED<br/>512 MB · 100 ops/s · 500 conns"]
+    end
+
+    subgraph VERCEL["VERCEL"]
+        direction TB
+        VANCAN["VanCan (ex-Canswer)<br/>bottle-return app<br/>live URL changes on redeploy"]
+    end
+
+    subgraph PHONE["PHONE EDGE"]
+        direction TB
+        S23["Galaxy S23<br/>phone-LLM host (sequential loading)<br/>unconfirmed as edge host"]
+    end
+
+    WS --- WDB
+    WS --- CDB
+    WS --- LED
+    WS --- FAC
+    WS --- EVD
+    WS --- MCP
+    WS --- CAPR
+    WS --- HYP
+    WS --- KUZU
+    WS --- STEP4
+    WDB -. "snapshot local-only<br/>NO remote leg (E-3)" .-> DRV
+    FAC -- "snapshot pushes (MCP, card-gated)" --> REPOS
+    MCP -- "GitHub MCP" --> GHMCP
+    EVD -- "watches" --> WS
+    AIROUT -- "routes to" --> PROV
+    EXCH -- "inline dispatch" --> PROV
+    CTCC -- "heartbeat ingest" --> D1H
+    EXCH -- "state" --> D1X
+    GATE -- "state" --> KV2
+    KV1 -. "backup leg" .-> DRV
+    WDB -. "hypertimeline home (Step 6)<br/>NOT dispatched" .-> HYP
+    S23 -. "heartbeat → ctcc-router" .-> CTCC
+    NTASK -. "board rows at dispatch" .-> COORDX["Coordinators"]
+    ATLAS -. "pending whitelist + ping" .-> VM
+    VANCAN -. "deployed app" .-> GOOG
+
+    classDef proven fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef building fill:#fff8e1,stroke:#f9a825,stroke-width:2px,stroke-dasharray:5 5
+    classDef offline fill:#fce4ec,stroke:#c62828,stroke-width:2px,stroke-dasharray:2 4
+    class WS,WDB,LED,FAC,EVD,MCP,CAPR,KUZU,STEP4,EXCH,AIROUT,CTCC,LAI,QWEN,GATE,D1X,D1B,D1H,KV1,KV2,DRV,GMAIL,GCAL,GDOC,REPOS,GHMCP,NTASK,PV1,VANCAN proven
+    class CDB,HYP,NOREPO,S23,COORDX building
+    class R2,PV2,ATLAS offline

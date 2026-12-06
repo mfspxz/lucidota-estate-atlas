@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="data:," />
+  <title>LUCIDOTA Stack Architecture</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,500&display=swap');
+    :root {
+      color-scheme: light dark;
+      --bg:#eaf1f0; --bg2:#dfe9e8; --panel:#f7fbfa; --panel2:#edf4f3;
+      --ink:#102321; --muted:#526663; --line:#a8bdb9; --line2:#c9d8d5;
+      --cyan:#087d82; --mint:#168361; --amber:#a66012; --red:#ac3e4f;
+      --cyan-soft:#cdebed; --mint-soft:#d4ece3; --amber-soft:#f4dfbc; --red-soft:#f1d3d8;
+      --shadow:0 18px 60px rgba(18,42,39,.11); --grid:rgba(9,63,60,.07);
+      --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+      --font-serif:'Newsreader',Georgia,serif;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#06100f; --bg2:#081715; --panel:#0b1d1a; --panel2:#0d2420;
+        --ink:#e6f4f1; --muted:#8ca7a1; --line:#23413c; --line2:#17312d;
+        --cyan:#54d9dc; --mint:#67e1ad; --amber:#ffc36b; --red:#ff7f90;
+        --cyan-soft:#0c3233; --mint-soft:#10352a; --amber-soft:#3a2a14; --red-soft:#3d1f25;
+        --shadow:0 22px 80px rgba(0,0,0,.32); --grid:rgba(107,218,200,.055);
+      }
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0; min-height:100vh; background:
+        linear-gradient(var(--grid) 1px,transparent 1px),
+        linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+        radial-gradient(circle at 50% -10%,var(--cyan-soft),transparent 34%),var(--bg);
+      background-size:32px 32px,32px 32px,auto,auto;
+      color:var(--ink); font-family:var(--font-mono); line-height:1.5;
+    }
+    button{font:inherit;color:inherit}
+    a{color:inherit}
+    .shell{width:min(1500px,100%);margin:auto;padding:24px clamp(16px,3vw,48px) 72px}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+    .topline .pulse{display:inline-flex;align-items:center;gap:8px}
+    .pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 5px color-mix(in srgb,var(--mint) 15%,transparent);animation:breathe 2.2s infinite}
+    @keyframes breathe{50%{box-shadow:0 0 0 10px transparent}}
+    .hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,.7fr);gap:clamp(28px,5vw,76px);align-items:end;padding:clamp(24px,4vw,58px) 0 48px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:0 0 16px}
+    h1{font-family:var(--font-serif);font-size:clamp(44px,7.4vw,106px);font-weight:300;line-height:.85;letter-spacing:-.045em;margin:0;max-width:950px}
+    .thesis{font-family:var(--font-serif);font-size:clamp(19px,2.1vw,30px);line-height:1.25;color:var(--muted);max-width:850px;margin:28px 0 0}
+    .thesis strong{font-weight:500;color:var(--ink)}
+    .ratio-card{display:grid;grid-template-columns:126px 1fr;align-items:center;gap:22px;border-left:1px solid var(--line);padding-left:28px}
+    .dial{width:126px;height:126px;position:relative;border-radius:50%;background:conic-gradient(var(--cyan) 0 342deg,var(--amber) 342deg);box-shadow:inset 0 0 0 12px var(--panel),0 0 0 1px var(--line)}
+    .dial:after{content:'95 / 5';position:absolute;inset:22px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-size:18px;font-weight:600;letter-spacing:-.06em}
+    .ratio-copy b{display:block;font-size:13px;margin-bottom:7px}.ratio-copy span{display:block;font-size:11px;color:var(--muted);margin:4px 0}.ratio-copy .five{color:var(--amber)}
+    .truthbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:22px 0 0}
+    .truthbar .label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);margin-right:6px}
+    .truth{border:1px solid var(--line);padding:5px 9px;font-size:10px;border-radius:2px;background:var(--panel)}
+    .truth.proven{color:var(--mint);border-color:color-mix(in srgb,var(--mint) 45%,var(--line))}
+    .truth.disproven{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+    .truth.unknown{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}
+
+    .loop-section{padding:36px 0 42px}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:18px}
+    .section-head h2{font-family:var(--font-serif);font-size:clamp(27px,4vw,48px);font-weight:300;letter-spacing:-.025em;margin:0}
+    .section-head p{max-width:560px;margin:0;color:var(--muted);font-size:12px}
+    .loop-track{position:relative;display:grid;grid-template-columns:repeat(9,1fr);gap:0;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+    .loop-track:before{content:'';position:absolute;top:31px;left:5%;right:5%;height:1px;background:var(--line)}
+    .loop-node{position:relative;border:0;border-right:1px solid var(--line2);background:transparent;padding:48px 12px 16px;min-height:112px;text-align:left;cursor:pointer;transition:background .2s ease,color .2s ease}
+    .loop-node:last-child{border-right:0}.loop-node:hover,.loop-node.active{background:var(--cyan-soft)}
+    .loop-node:before{content:'';position:absolute;width:9px;height:9px;border-radius:50%;top:27px;left:16px;background:var(--bg);border:2px solid var(--line)}
+    .loop-node.active:before{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 0 6px color-mix(in srgb,var(--cyan) 15%,transparent)}
+    .loop-step{display:block;color:var(--muted);font-size:9px;margin-bottom:5px}.loop-name{display:block;font-size:11px;line-height:1.3;font-weight:600}
+    .runner{position:absolute;top:25px;left:4.5%;width:13px;height:13px;background:var(--cyan);border-radius:50%;box-shadow:0 0 20px var(--cyan);animation:runloop 16s linear infinite;z-index:3}
+    @keyframes runloop{0%{left:4.5%}100%{left:94%}}
+    body.paused .runner,body.paused .upstream .signal{animation-play-state:paused}
+    .loop-controls{display:flex;justify-content:flex-end;margin-top:10px}
+    .motion-btn{border:1px solid var(--line);background:var(--panel);padding:8px 12px;cursor:pointer;font-size:10px;color:var(--muted)}
+    .motion-btn:hover{color:var(--ink);border-color:var(--cyan)}
+
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+    .architecture{position:relative;padding-left:62px}
+    .upstream{position:absolute;left:20px;top:12px;bottom:12px;width:1px;background:linear-gradient(to top,var(--cyan),var(--mint));opacity:.85}
+    .upstream:before{content:'SIGNAL';position:absolute;top:2px;left:-16px;color:var(--cyan);font-size:9px;letter-spacing:.16em;writing-mode:vertical-rl;transform:rotate(180deg) translateY(135%)}
+    .upstream:after{content:'↑';position:absolute;top:-10px;left:-7px;color:var(--cyan);font-size:22px}
+    .signal{position:absolute;left:-4px;bottom:0;width:9px;height:9px;background:var(--mint);border-radius:50%;box-shadow:0 0 14px var(--mint);animation:up 7s linear infinite}
+    .signal.s2{animation-delay:-2.3s}.signal.s3{animation-delay:-4.6s}
+    @keyframes up{0%{bottom:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{bottom:100%;opacity:0}}
+    .layer{position:relative;margin-bottom:14px;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);transition:opacity .25s ease,transform .25s ease}
+    .layer:before{content:'';position:absolute;left:-43px;top:34px;width:42px;height:1px;background:var(--line)}
+    .layer[data-layer="5"]{margin-left:0;margin-right:0;border-top:2px solid var(--amber)}
+    .layer[data-layer="4"]{margin-left:2%;margin-right:2%;border-top:2px solid var(--cyan)}
+    .layer[data-layer="3"]{margin-left:4%;margin-right:4%;border-top:2px solid var(--mint)}
+    .layer[data-layer="2"]{margin-left:6%;margin-right:6%;border-top:2px solid var(--red)}
+    .layer[data-layer="1"]{margin-left:8%;margin-right:8%;border-top:2px solid var(--ink)}
+    .layer.dimmed{opacity:.18;transform:scale(.985);pointer-events:none}
+    .layer-head{display:grid;grid-template-columns:62px 1fr auto;gap:16px;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line2)}
+    .layer-index{font-family:var(--font-serif);font-size:32px;color:var(--muted);line-height:1}
+    .layer-title h3{margin:0;font-size:13px;letter-spacing:.05em}.layer-title p{margin:3px 0 0;color:var(--muted);font-size:10px}
+    .layer-state{font-size:9px;letter-spacing:.12em;color:var(--mint);border:1px solid var(--line);padding:4px 7px;text-transform:uppercase}
+    .components{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line2)}
+    .component{position:relative;border:0;background:var(--panel);padding:17px 18px 19px;text-align:left;min-height:110px;cursor:pointer;transition:background .18s ease,color .18s ease}
+    .component:hover,.component:focus-visible,.component.selected{background:var(--cyan-soft);outline:none}
+    .component.selected:after{content:'';position:absolute;inset:0;border:1px solid var(--cyan);pointer-events:none}
+    .component .type{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+    .component .name{font-family:var(--font-serif);font-size:21px;line-height:1.05;margin:9px 0 7px;display:block}
+    .component .brief{font-size:10px;line-height:1.45;color:var(--muted);display:block}
+    .component.wide{grid-column:span 2}
+    .component .status-dot{position:absolute;top:17px;right:17px;width:6px;height:6px;border-radius:50%;background:var(--mint)}
+
+    .inspector{position:sticky;top:20px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);min-height:460px}
+    .inspector-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+    .inspector-top span{font-size:10px;letter-spacing:.13em;color:var(--muted);text-transform:uppercase}
+    .inspect-close{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px;padding:2px 5px}.inspect-close:hover{color:var(--ink)}
+    .inspect-body{padding:24px}.inspect-glyph{font-family:var(--font-serif);font-size:60px;line-height:1;color:var(--line);margin-bottom:26px}
+    .inspect-kicker{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+    .inspect-body h3{font-family:var(--font-serif);font-size:34px;line-height:1;margin:0 0 16px;font-weight:500}
+    .inspect-body p{font-size:12px;color:var(--muted);margin:0 0 22px}
+    .tagset{display:flex;flex-wrap:wrap;gap:6px}.tag{font-size:9px;padding:5px 7px;background:var(--panel2);border:1px solid var(--line2);color:var(--muted)}
+    .inspect-foot{border-top:1px solid var(--line);padding:14px 16px;color:var(--muted);font-size:9px}
+
+    .doctrine{margin-top:46px;border-top:1px solid var(--line);padding-top:34px}
+    .doctrine-grid{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--line);gap:1px}
+    .doctrine-item{background:var(--panel);padding:20px;min-height:150px}.doctrine-item b{font-family:var(--font-serif);font-size:22px;font-weight:500;display:block;margin-bottom:9px}.doctrine-item p{margin:0;color:var(--muted);font-size:10px}
+    .doctrine-item .mark{display:block;color:var(--cyan);font-size:10px;margin-bottom:22px}
+    .final-line{margin-top:42px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:10px}
+    .final-line strong{font-family:var(--font-serif);font-size:clamp(20px,3vw,36px);font-weight:300;color:var(--ink);line-height:1.15;max-width:800px}
+
+    @media(max-width:1050px){
+      .hero{grid-template-columns:1fr}.ratio-card{border-left:0;border-top:1px solid var(--line);padding:24px 0 0;max-width:470px}.workspace{grid-template-columns:1fr}.inspector{position:relative;top:0;min-height:0}.loop-track{grid-template-columns:repeat(3,1fr)}.loop-track:before,.runner{display:none}.loop-node{padding:16px;min-height:84px;border-bottom:1px solid var(--line2)}.loop-node:before{display:none}.doctrine-grid{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:680px){
+      .shell{padding:14px 12px 48px}.topline{margin-bottom:14px}.hero{padding:30px 2px 34px}h1{font-size:49px}.thesis{font-size:20px}.ratio-card{grid-template-columns:96px 1fr}.dial{width:96px;height:96px}.dial:after{inset:17px;font-size:14px}.section-head{display:block}.section-head p{margin-top:10px}.loop-track{grid-template-columns:repeat(2,1fr)}.architecture{padding-left:28px}.upstream{left:7px}.layer{margin-left:0!important;margin-right:0!important}.layer:before{left:-22px;width:21px}.layer-head{grid-template-columns:38px 1fr;gap:10px;padding:14px}.layer-state{display:none}.components{grid-template-columns:1fr}.component,.component.wide{grid-column:span 1;min-height:auto;padding:15px}.component .name{font-size:19px}.doctrine-grid{grid-template-columns:1fr}.final-line{grid-template-columns:1fr}.topline>span:last-child{display:none}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.runner,.signal,.pulse-dot{animation:none!important}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topline">
+      <span class="pulse"><i class="pulse-dot"></i> system schematic / rev 2026.10</span>
+      <span>fail-fast asymmetric exocortex</span>
+    </div>
+
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Machine-augmented cognition, human-held control</p>
+        <h1>LUCIDOTA<br>stack architecture</h1>
+        <p class="thesis">Compile a human mind into an asymmetric cognitive system <strong>without surrendering epistemic or operational control</strong> to the machine.</p>
+        <div class="truthbar" aria-label="Epistemic states">
+          <span class="label">Every claim resolves to</span>
+          <span class="truth proven">PROVEN +1</span>
+          <span class="truth disproven">DISPROVEN −1</span>
+          <span class="truth unknown">UNKNOWN 0</span>
+        </div>
+      </div>
+      <div class="ratio-card" aria-label="95 percent deterministic machinery, 5 percent AI judgment">
+        <div class="dial" aria-hidden="true"></div>
+        <div class="ratio-copy"><b>Control ratio</b><span>95% deterministic machinery</span><span class="five">5% AI judgment</span></div>
+      </div>
+    </header>
+
+    <section class="loop-section" aria-labelledby="loop-title">
+      <div class="section-head">
+        <h2 id="loop-title">The canonical loop</h2>
+        <p>No timer starts this machine. An event creates pressure; the stack converts it into bounded work, verified evidence, and the next event.</p>
+      </div>
+      <div class="loop-track" id="loopTrack">
+        <span class="runner" aria-hidden="true"></span>
+        <button class="loop-node active" data-loop="An event is emitted by the ledger, filesystem, a monitored threshold, or a finished wave."><span class="loop-step">01</span><span class="loop-name">EVENT</span></button>
+        <button class="loop-node" data-loop="An eventd hook wakes the right agent with a bounded reason and payload."><span class="loop-step">02</span><span class="loop-name">HOOK WAKES</span></button>
+        <button class="loop-node" data-loop="A lane atomically claims work so execution remains isolated and attributable."><span class="loop-step">03</span><span class="loop-name">LANE CLAIMS</span></button>
+        <button class="loop-node" data-loop="jcode supplies fast multi-provider execution inside the governed lane."><span class="loop-step">04</span><span class="loop-name">JCODE EXECUTES</span></button>
+        <button class="loop-node" data-loop="trufflepig retrieves only the code symbols and verified bytes the lane needs."><span class="loop-step">05</span><span class="loop-name">CODE NAVIGATES</span></button>
+        <button class="loop-node" data-loop="Every consequential action and decision is sealed into a hash-chained receipt."><span class="loop-step">06</span><span class="loop-name">RECEIPTS SEAL</span></button>
+        <button class="loop-node" data-loop="The governor checks manifests, verdict gates, briefs, budgets, and evidence quality."><span class="loop-step">07</span><span class="loop-name">GOVERNOR VERIFIES</span></button>
+        <button class="loop-node" data-loop="Verified results append to the shared ledger and become durable system memory."><span class="loop-step">08</span><span class="loop-name">LEDGER APPENDS</span></button>
+        <button class="loop-node" data-loop="A falsification pass attacks the claim. Its verdict generates the pressure for the next wave."><span class="loop-step">09</span><span class="loop-name">FALSIFY → NEXT</span></button>
+      </div>
+      <div class="loop-controls"><button class="motion-btn" id="motionBtn" aria-pressed="false">Pause signal motion</button></div>
+    </section>
+
+    <main class="workspace">
+      <section class="architecture" aria-label="Five layer stack architecture">
+        <div class="upstream" aria-hidden="true"><i class="signal"></i><i class="signal s2"></i><i class="signal s3"></i></div>
+
+        <article class="layer" data-layer="5">
+          <header class="layer-head"><div class="layer-index">05</div><div class="layer-title"><h3>PRODUCTS &amp; SURFACES</h3><p>Where governed capability touches the world</p></div><span class="layer-state">outward edge</span></header>
+          <div class="components">
+            <button class="component" data-name="CuteCity" data-type="Launch surface · brand · company" data-detail="The public launch site, lifestyle brand, and operating frame for the tricycle corporation." data-tags="privacy fail-closed|decency doctrine|receipts on everything"><i class="status-dot"></i><span class="type">launch surface</span><span class="name">CuteCity</span><span class="brief">Software, streets, and the tricycle corporation.</span></button>
+            <button class="component" data-name="ctcc-router" data-type="Live Cloudflare Worker" data-detail="A deployed routing edge that receives heartbeat signals while the governed stack remains behind it." data-tags="privacy fail-closed|receipt-backed|bounded ingress"><i class="status-dot"></i><span class="type">edge worker</span><span class="name">ctcc-router</span><span class="brief">Live heartbeat ingress on Cloudflare.</span></button>
+            <button class="component" data-name="PonyTrack" data-type="Android GPS lifelog" data-detail="An Android application with a hand-built APK pipeline for location capture and event-driven lifelog ingestion." data-tags="privacy fail-closed|event-driven|human-owned data"><i class="status-dot"></i><span class="type">mobile surface</span><span class="name">PonyTrack</span><span class="brief">GPS lifelog feeding the event record.</span></button>
+            <button class="component" data-name="Odin C2 maps" data-type="Geospatial control surface" data-detail="A map-oriented command surface for operational and geographic context." data-tags="operational control|privacy fail-closed"><i class="status-dot"></i><span class="type">map surface</span><span class="name">Odin C2 maps</span><span class="brief">Geospatial view of the operating field.</span></button>
+            <button class="component" data-name="SITG" data-type="Evidence-graph demonstrator" data-detail="Build the evidence graph once, then print many honest views—including the views the evidence cannot support." data-tags="trinary epistemics|receipts on everything|decency doctrine"><i class="status-dot"></i><span class="type">evidence product</span><span class="name">SITG</span><span class="brief">One evidence graph, many defensible products.</span></button>
+            <button class="component" data-name="Context Forge" data-type="FalkorDB graph agent" data-detail="A graph-native context surface built around FalkorDB for relation-aware agent work." data-tags="graph-native|bounded context|verified retrieval"><i class="status-dot"></i><span class="type">graph surface</span><span class="name">Context Forge</span><span class="brief">Graph context for bounded agents.</span></button>
+          </div>
+        </article>
+
+        <article class="layer" data-layer="4">
+          <header class="layer-head"><div class="layer-index">04</div><div class="layer-title"><h3>AGENT EXECUTION</h3><p>The 5% judgment layer — fast muscle inside hard boundaries</p></div><span class="layer-state">judgment</span></header>
+          <div class="components">
+            <button class="component wide" data-name="jcode" data-type="Rust coding-agent harness" data-detail="The execution muscle: OAuth, a multi-session daemon, and more than 40 providers—placed under the governor rather than trusted as the governor." data-tags="rust-first|governed execution|human-held control"><i class="status-dot"></i><span class="type">execution harness</span><span class="name">jcode</span><span class="brief">Multi-session, multi-provider coding muscle.</span></button>
+            <button class="component" data-name="trufflepig" data-type="Code navigation for lanes" data-detail="Token-budgeted, symbol-aware repository search with verified reads, scoped to each lane's worktree." data-tags="token budget|verified reads|rust-first"><i class="status-dot"></i><span class="type">code retrieval</span><span class="name">trufflepig</span><span class="brief">Precise context instead of grep floods.</span></button>
+            <button class="component wide" data-name="Provider mesh" data-type="Measured model diversity" data-detail="DeepSeek for primary generation, NVIDIA NIM for heavy reasoning, Gemini through ai-router for independent critique, and Groq for volume." data-tags="behavior measured|asymmetric compute|provider diversity"><i class="status-dot"></i><span class="type">model fabric</span><span class="name">Provider mesh</span><span class="brief">DeepSeek · NVIDIA NIM · Gemini/ai-router · Groq</span></button>
+            <button class="component" data-name="Dogfood loop" data-type="40 measured build cycles" data-detail="Forty build cycles across five integration tracks, each forced to resolve to a PROVEN or DISPROVEN verdict." data-tags="fail-fast|trinary epistemics|measured behavior"><i class="status-dot"></i><span class="type">learning loop</span><span class="name">Dogfood loop</span><span class="brief">Five tracks. Forty cycles. Every result judged.</span></button>
+          </div>
+        </article>
+
+        <article class="layer" data-layer="3">
+          <header class="layer-head"><div class="layer-index">03</div><div class="layer-title"><h3>COMPUTE &amp; GOVERNANCE</h3><p>The 95% — deterministic control, routing, containment, attack</p></div><span class="layer-state">control plane</span></header>
+          <div class="components">
+            <button class="component" data-name="Driver" data-type="Pipeline entry" data-detail="Starts a bounded execution graph from a concrete brief and passes it into governance." data-tags="deterministic DAG|bounded work"><i class="status-dot"></i><span class="type">pipeline</span><span class="name">Driver</span><span class="brief">Turns a brief into an execution graph.</span></button>
+            <button class="component" data-name="Governor" data-type="Verdict gatekeeper" data-detail="Enforces verdict gates, brief lint, evidence requirements, and the operating rules above every executor and sandbox." data-tags="trinary epistemics|human-held control|decency doctrine"><i class="status-dot"></i><span class="type">governance</span><span class="name">Governor</span><span class="brief">Nothing graduates on confidence alone.</span></button>
+            <button class="component" data-name="Probability router" data-type="Evidence-weighted routing" data-detail="Routes work by verified probability of success, an explicit evidence hierarchy, and ternary epistemic state." data-tags="verified probability|trinary epistemics|fail-fast"><i class="status-dot"></i><span class="type">routing</span><span class="name">Router</span><span class="brief">Routes from behavior, not reputation.</span></button>
+            <button class="component" data-name="Budget & quota" data-type="Asymmetric resource allocator" data-detail="Allocates provider and compute capacity to win the current round, treating unused resources—not activity—as the loss function." data-tags="asymmetric board game|measured spend|bounded execution"><i class="status-dot"></i><span class="type">resource control</span><span class="name">Budget / quota</span><span class="brief">Spend aggressively where it changes the result.</span></button>
+            <button class="component" data-name="Organelles" data-type="Bounded execution units" data-detail="Small work units with explicit manifests, scopes, inputs, outputs, and receipt obligations." data-tags="bounded execution|manifest-driven|receipt-backed"><i class="status-dot"></i><span class="type">execution units</span><span class="name">Organelles</span><span class="brief">Narrow contracts; legible consequences.</span></button>
+            <button class="component" data-name="Two-tier verification" data-type="Independent result checking" data-detail="Separates claimed completion from verified completion; worker reports remain claims until checked." data-tags="receipts on everything|trinary epistemics|independent checks"><i class="status-dot"></i><span class="type">verification</span><span class="name">Two-tier verify</span><span class="brief">A report is never its own receipt.</span></button>
+            <button class="component" data-name="Falsification loop" data-type="Adversarial self-critique" data-detail="The system actively attacks its own claims, searches for counterevidence, and records the resulting verdict." data-tags="fail-fast|disagreement as compute|trinary epistemics"><i class="status-dot"></i><span class="type">adversarial check</span><span class="name">Falsification</span><span class="brief">Claims survive attack or they do not ship.</span></button>
+            <button class="component" data-name="Dispatch fabric" data-type="Lane and wave orchestration" data-detail="Claims isolated lanes and chains each new wave from the receipts of the previous wave—never from a timer." data-tags="no timers|event-chained|isolated lanes"><i class="status-dot"></i><span class="type">orchestration</span><span class="name">Dispatch fabric</span><span class="brief">Event-chained waves, atomic lane claims.</span></button>
+            <button class="component" data-name="LiteBox" data-type="Receipt-grade sandbox" data-detail="Containment expressed as a trait, manifest, and receipt schema. The sandbox constrains execution; the governor still judges it." data-tags="privacy fail-closed|manifest-driven|governor above sandbox"><i class="status-dot"></i><span class="type">containment</span><span class="name">LiteBox</span><span class="brief">Sandbox as contract, not vibes.</span></button>
+            <button class="component" data-name="Treelite" data-type="Compiled decision router" data-detail="Decision trees compiled from XGBoost into tiny Rust routers for sub-millisecond deterministic judgment." data-tags="rust-first|compiled routing|95% deterministic"><i class="status-dot"></i><span class="type">micro-router</span><span class="name">Treelite</span><span class="brief">Learned choices compiled into deterministic code.</span></button>
+            <button class="component wide" data-name="Model-behavior ledger" data-type="Observed capability register" data-detail="Records how each model actually behaves under measured tasks. Routing consults this evidence instead of provider spec sheets." data-tags="measured behavior|receipt-backed|verified probability"><i class="status-dot"></i><span class="type">behavior evidence</span><span class="name">Model-behavior ledger</span><span class="brief">Use observed performance, not marketing.</span></button>
+          </div>
+        </article>
+
+        <article class="layer" data-layer="2">
+          <header class="layer-head"><div class="layer-index">02</div><div class="layer-title"><h3>EVENT BUS</h3><p>Events are primary. Timers are forbidden.</p></div><span class="layer-state">nervous system</span></header>
+          <div class="components">
+            <button class="component wide" data-name="eventd" data-type="Rust / Tokio event daemon" data-detail="A supervised daemon with newline-JSON over stdio, inotify, ledger-tail and interval watches, and an events.jsonl outbox." data-tags="rust-first|supervised restart|event-driven"><i class="status-dot"></i><span class="type">event daemon</span><span class="name">eventd</span><span class="brief">Filesystem + ledger signals become durable events.</span></button>
+            <button class="component" data-name="Hooks" data-type="Event-to-agent bridge" data-detail="Hooks wake agents from wave receipts, alerts, and state changes. The work starts because something happened, not because a clock fired." data-tags="no timers|event-chained|bounded payload"><i class="status-dot"></i><span class="type">wake mechanism</span><span class="name">Hooks</span><span class="brief">Receipts become the trigger for the next action.</span></button>
+          </div>
+        </article>
+
+        <article class="layer" data-layer="1">
+          <header class="layer-head"><div class="layer-index">01</div><div class="layer-title"><h3>EVIDENCE SUBSTRATE</h3><p>Ground truth, durable memory, and the cost of lying</p></div><span class="layer-state">foundation</span></header>
+          <div class="components">
+            <button class="component" data-name="proof-ledger" data-type="Rust hash-chained evidence" data-detail="Seals every action and decision in the lucidota-receipt/1 envelope: append-only, UTC-timestamped, attributable, and hash-chained." data-tags="receipts on everything|rust-first|append-only"><i class="status-dot"></i><span class="type">evidence protocol</span><span class="name">proof-ledger</span><span class="brief">Every consequential move leaves a seal.</span></button>
+            <button class="component" data-name="Hypertimeline" data-type="246,240-event life record" data-detail="A merged personal event corpus with a manifest and event-driven ingest pipeline; history becomes queryable substrate rather than recollection." data-tags="event-driven|human-owned data|manifest-backed"><i class="status-dot"></i><span class="type">event corpus</span><span class="name">Hypertimeline</span><span class="brief">246,240 events in one inspectable chronology.</span></button>
+            <button class="component" data-name="Shared ledger" data-type="System memory" data-detail="The shared brain where agent activity, verdicts, decisions, and evidence land with attribution." data-tags="append-only|attributed|receipts on everything"><i class="status-dot"></i><span class="type">durable memory</span><span class="name">Ledger</span><span class="brief">What the machine did, why, and who did it.</span></button>
+          </div>
+        </article>
+      </section>
+
+      <aside class="inspector" aria-live="polite" aria-label="Component inspector">
+        <div class="inspector-top"><span>component inspector</span><button class="inspect-close" id="inspectClose" aria-label="Reset inspector">×</button></div>
+        <div class="inspect-body">
+          <div class="inspect-glyph" id="inspectGlyph">↟</div>
+          <div class="inspect-kicker" id="inspectType">select a component</div>
+          <h3 id="inspectName">Read the machine</h3>
+          <p id="inspectDetail">Tap any component in the five-layer stack to inspect its role and the doctrines it must obey.</p>
+          <div class="tagset" id="inspectTags"><span class="tag">PROVEN</span><span class="tag">DISPROVEN</span><span class="tag">UNKNOWN</span></div>
+        </div>
+        <div class="inspect-foot" id="loopDetail">LIVE LOOP / An event creates the next bounded decision.</div>
+      </aside>
+    </main>
+
+    <section class="doctrine" aria-labelledby="doctrine-title">
+      <div class="section-head"><h2 id="doctrine-title">Rules that cut through every layer</h2><p>These are not aspirations around the architecture. They are constraints inside it.</p></div>
+      <div class="doctrine-grid">
+        <div class="doctrine-item"><span class="mark">D—01</span><b>Receipts on everything</b><p>No invisible labor, no completion by proclamation, no decision without an attributable trace.</p></div>
+        <div class="doctrine-item"><span class="mark">D—02</span><b>Privacy fails closed</b><p>Routes are secret-gated by default. Absence of explicit permission is not permission.</p></div>
+        <div class="doctrine-item"><span class="mark">D—03</span><b>Secret freeze</b><p>The system never rotates credentials independently. Sensitive state remains human-controlled.</p></div>
+        <div class="doctrine-item"><span class="mark">D—04</span><b>Rust first</b><p>Custody, orchestration, routing, and evidence favor small, inspectable, deterministic binaries.</p></div>
+        <div class="doctrine-item"><span class="mark">D—05</span><b>No timers</b><p>Waves advance from events and receipts. Progress is chained to evidence, not elapsed time.</p></div>
+        <div class="doctrine-item"><span class="mark">D—06</span><b>Trinary epistemics</b><p>PROVEN, DISPROVEN, UNKNOWN. Unknown is valid; false certainty is system damage.</p></div>
+        <div class="doctrine-item"><span class="mark">D—07</span><b>Spend to win</b><p>Compute is an asymmetric board game: use what changes the round; idle capacity is the loss function.</p></div>
+        <div class="doctrine-item"><span class="mark">D—08</span><b>Force decency</b><p>Good-faith use should be frictionless. Bad-faith use should be structurally miserable and receipt-visible.</p></div>
+      </div>
+    </section>
+
+    <footer class="final-line">
+      <strong>The machine can advise, execute, and attack its own claims. The human keeps the keys and the final word.</strong>
+      <span>evidence ↑ events ↑ control ↑ judgment ↑ surface</span>
+    </footer>
+  </div>
+
+  <script>
+    (function(){
+      var components = Array.prototype.slice.call(document.querySelectorAll('.component'));
+      var name = document.getElementById('inspectName');
+      var type = document.getElementById('inspectType');
+      var detail = document.getElementById('inspectDetail');
+      var tags = document.getElementById('inspectTags');
+      var glyph = document.getElementById('inspectGlyph');
+      function resetInspector(){
+        components.forEach(function(c){c.classList.remove('selected');c.setAttribute('aria-pressed','false');});
+        type.textContent='select a component';name.textContent='Read the machine';detail.textContent='Tap any component in the five-layer stack to inspect its role and the doctrines it must obey.';glyph.textContent='↟';
+        tags.innerHTML='<span class="tag">PROVEN</span><span class="tag">DISPROVEN</span><span class="tag">UNKNOWN</span>';
+      }
+      components.forEach(function(c){
+        c.setAttribute('aria-pressed','false');
+        c.addEventListener('click',function(){
+          components.forEach(function(x){x.classList.remove('selected');x.setAttribute('aria-pressed','false');});
+          c.classList.add('selected');c.setAttribute('aria-pressed','true');
+          name.textContent=c.dataset.name;type.textContent=c.dataset.type;detail.textContent=c.dataset.detail;glyph.textContent=String(c.closest('.layer').dataset.layer).padStart(2,'0');
+          tags.innerHTML='';
+          c.dataset.tags.split('|').forEach(function(t){var s=document.createElement('span');s.className='tag';s.textContent=t;tags.appendChild(s);});
+          if(window.innerWidth<1051){document.querySelector('.inspector').scrollIntoView({behavior:'smooth',block:'start'});}
+        });
+      });
+      document.getElementById('inspectClose').addEventListener('click',resetInspector);
+      var loopNodes=Array.prototype.slice.call(document.querySelectorAll('.loop-node'));
+      var loopDetail=document.getElementById('loopDetail');
+      loopNodes.forEach(function(node){node.addEventListener('click',function(){loopNodes.forEach(function(n){n.classList.remove('active')});node.classList.add('active');loopDetail.textContent='LIVE LOOP / '+node.dataset.loop;});});
+      var motion=document.getElementById('motionBtn');
+      motion.addEventListener('click',function(){var paused=document.body.classList.toggle('paused');motion.setAttribute('aria-pressed',paused?'true':'false');motion.textContent=paused?'Resume signal motion':'Pause signal motion';});
+    })();
+  </script>
+</body>
+</html>
